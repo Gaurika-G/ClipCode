@@ -36,17 +36,10 @@ export default function AIPanel({ clip, pendingCode, onSuggestion, onAccept, onR
     }
   }
 
-  const handleKeyDown = (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-      e.preventDefault()
-      handleSubmit()
-    }
-  }
-
   return (
     <div className="ai-panel">
       <div className="ai-panel-header">
-        <span>AI</span>
+        <span>Modify</span>
         {clip && <span className="chip">{clip.name}</span>}
       </div>
 
@@ -54,18 +47,48 @@ export default function AIPanel({ clip, pendingCode, onSuggestion, onAccept, onR
         {!clip ? (
           <div className="ai-no-clip">
             <div className="ai-no-clip-icon">✦</div>
-            <div>Select a clip from the timeline to start editing with AI</div>
+            <div style={{ fontWeight: 600, color: 'var(--text2)', fontSize: 14 }}>
+              Select a clip to target it
+            </div>
+            <div>
+              Each clip is a functional section of your website — pick one from
+              the timeline below, then describe exactly what you want to change.
+            </div>
           </div>
         ) : (
           <>
+            {/* Show what this clip does, for context */}
+            {clip.description && (
+              <div style={{
+                background: 'var(--bg3)',
+                border: '1px solid var(--border)',
+                borderRadius: 6,
+                padding: '8px 10px',
+                fontSize: 12,
+                color: 'var(--text2)',
+                lineHeight: 1.5,
+              }}>
+                <span style={{ color: 'var(--text3)', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.8px' }}>
+                  This clip does:
+                </span>
+                <br />
+                {clip.description}
+              </div>
+            )}
+
             <div>
-              <div className="field-label">Instruction</div>
+              <div className="field-label">What do you want to change?</div>
               <div className="ai-instruction">
                 <textarea
                   value={instruction}
                   onChange={e => setInstruction(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  placeholder={`What should change in "${clip.name}"?\n\nExamples:\n• Make it responsive\n• Add dark mode\n• Change colors to blue\n• Add a close button`}
+                  onKeyDown={e => {
+                    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                      e.preventDefault()
+                      handleSubmit()
+                    }
+                  }}
+                  placeholder={`Be specific about what to change in "${clip.name}".\n\nExamples:\n• Make it mobile responsive\n• Change the button color to blue\n• Add a loading spinner\n• Add form validation\n• Make the layout a 2-column grid`}
                   disabled={loading}
                 />
               </div>
@@ -76,11 +99,9 @@ export default function AIPanel({ clip, pendingCode, onSuggestion, onAccept, onR
               onClick={handleSubmit}
               disabled={loading || !instruction.trim()}
             >
-              {loading ? (
-                <><span className="spinner">⟳</span> Processing…</>
-              ) : (
-                <>✦ Apply with AI</>
-              )}
+              {loading
+                ? <><span className="spinner">⟳</span> Processing…</>
+                : <>✦ Apply change to this clip</>}
             </button>
 
             {!loading && (
@@ -94,7 +115,7 @@ export default function AIPanel({ clip, pendingCode, onSuggestion, onAccept, onR
             {pendingCode !== null && !error && (
               <div className="ai-suggestion">
                 <div className="ai-suggestion-header">
-                  <span className="ai-suggestion-title">✓ Suggestion ready</span>
+                  <span className="ai-suggestion-title">✓ Change ready</span>
                   <div className="suggestion-actions">
                     <button className="accept-btn" onClick={() => onAccept(pendingCode)}>Accept</button>
                     <button className="reject-btn" onClick={onReject}>Reject</button>

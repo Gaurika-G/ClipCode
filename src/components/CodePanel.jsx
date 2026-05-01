@@ -38,7 +38,10 @@ export default function CodePanel({ clip, pendingCode, onCodeChange }) {
           <div className="code-empty-state">
             <div className="code-empty-icon">✂</div>
             <div className="code-empty-title">No clip selected</div>
-            <div className="code-empty-sub">Pick a clip from the timeline below to view and edit its code</div>
+            <div className="code-empty-sub" style={{ maxWidth: 340, textAlign: 'center', lineHeight: 1.6 }}>
+              Each clip is a <strong style={{ color: 'var(--text2)' }}>functional section</strong> of your website — like a login form, pricing table, or navbar.
+              Select one below to view its code and target it with AI.
+            </div>
           </div>
         ) : (
           <Editor
