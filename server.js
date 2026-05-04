@@ -4,15 +4,7 @@ import express from 'express'
 const app = express()
 app.use(express.json({ limit: '1mb' }))
 
-// Ordered list of models to try — server picks the first one that works
-const MODEL_CANDIDATES = [
-  'gemini-2.5-flash',
-  'gemini-2.5-flash-preview-05-20',
-  'gemini-2.0-flash-lite',
-  'gemini-1.5-flash-latest',
-  'gemini-1.5-flash',
-  'gemini-1.5-pro',
-]
+const GEMINI_MODEL = 'gemini-2.5-flash'
 
 function requireKey(res) {
   const key = process.env.GEMINI_API_KEY
@@ -25,41 +17,8 @@ function requireKey(res) {
   return key
 }
 
-// Find the first working model for this API key
-async function resolveModel(key) {
-  if (resolveModel._cached) return resolveModel._cached
-
-  for (const model of MODEL_CANDIDATES) {
-    try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: 'hi' }] }],
-          generationConfig: { maxOutputTokens: 5 },
-        }),
-      })
-      // 400 with "not found" = wrong model; anything else = model exists (even auth errors)
-      if (res.status !== 404) {
-        const data = await res.json()
-        const msg = data?.error?.message || ''
-        if (!msg.includes('not found') && !msg.includes('not supported')) {
-          console.log(`[Code-Cut] Using model: ${model}`)
-          resolveModel._cached = model
-          return model
-        }
-      }
-    } catch {
-      // network error, keep trying
-    }
-  }
-  return MODEL_CANDIDATES[0] // fallback
-}
-
 async function callGemini(key, systemPrompt, userMessage) {
-  const model = await resolveModel(key)
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${key}`
 
   const response = await fetch(url, {
     method: 'POST',
@@ -77,25 +36,6 @@ async function callGemini(key, systemPrompt, userMessage) {
 function extractText(data) {
   return data?.candidates?.[0]?.content?.parts?.[0]?.text || ''
 }
-
-// List available models for this API key (useful for debugging)
-app.get('/api/list-models', async (req, res) => {
-  const key = requireKey(res)
-  if (!key) return
-  try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models?key=${key}`
-    )
-    const data = await response.json()
-    if (!response.ok) return res.status(response.status).json(data)
-    const names = (data.models || [])
-      .filter(m => m.supportedGenerationMethods?.includes('generateContent'))
-      .map(m => m.name)
-    res.json({ models: names })
-  } catch (err) {
-    res.status(500).json({ error: err.message })
-  }
-})
 
 // Generate brand-new clip code from a plain-English description
 app.post('/api/generate', async (req, res) => {
