@@ -4,7 +4,7 @@ import express from 'express'
 const app = express()
 app.use(express.json({ limit: '1mb' }))
 
-const GEMINI_MODEL = 'gemini-2.0-flash'
+const GEMINI_MODEL = 'gemini-1.5-flash'
 
 function requireKey(res) {
   const key = process.env.GEMINI_API_KEY
