@@ -1,36 +1,36 @@
 import Editor from '@monaco-editor/react'
 
 const LANG_MAP = {
-  jsx: 'javascript',
-  tsx: 'typescript',
-  js: 'javascript',
-  ts: 'typescript',
-  html: 'html',
-  css: 'css',
-  py: 'python',
-  json: 'json',
-  md: 'markdown',
+  jsx: 'javascript', tsx: 'typescript', js: 'javascript', ts: 'typescript',
+  html: 'html', css: 'css', py: 'python', json: 'json', md: 'markdown',
+  go: 'go', rs: 'rust',
 }
 
-export default function CodePanel({ clip, pendingCode, onCodeChange }) {
-  const language = clip ? (LANG_MAP[clip.language] || clip.language) : 'javascript'
-  const displayCode = pendingCode !== null ? pendingCode : (clip?.code ?? '')
+export default function CodePanel({ clip, file, pendingCode, onCodeChange }) {
+  const language = file ? (LANG_MAP[file.language] || file.language) : 'javascript'
+  const displayCode = (pendingCode && pendingCode.fileId === file?.id)
+    ? pendingCode.code
+    : (file?.code ?? '')
+
+  const isPreviewing = pendingCode && pendingCode.fileId === file?.id
 
   return (
     <div className="code-panel">
       <div className="code-panel-tabs">
-        <div className="code-panel-tab active">
-          {clip && (
-            <span
-              className="lang-dot"
-              style={{ background: clip.color }}
-            />
-          )}
-          {clip ? `${clip.name}.${clip.language}` : 'untitled'}
-          {pendingCode !== null && (
-            <span className="pending-badge">AI Preview</span>
-          )}
-        </div>
+        {file ? (
+          <div className="code-panel-tab active">
+            <span className="lang-dot" style={{ background: clip?.color || '#7b5ea7' }} />
+            <span style={{ fontFamily: 'monospace', fontSize: 11 }}>
+              {file.path || `untitled.${file.language}`}
+            </span>
+            {isPreviewing && <span className="pending-badge">AI Preview</span>}
+          </div>
+        ) : (
+          <div className="code-panel-tab active">
+            <span className="lang-dot" />
+            {clip ? 'Select a file from the left panel' : 'No clip selected'}
+          </div>
+        )}
       </div>
 
       <div className="code-editor-wrap">
@@ -38,10 +38,16 @@ export default function CodePanel({ clip, pendingCode, onCodeChange }) {
           <div className="code-empty-state">
             <div className="code-empty-icon">✂</div>
             <div className="code-empty-title">No clip selected</div>
-            <div className="code-empty-sub" style={{ maxWidth: 340, textAlign: 'center', lineHeight: 1.6 }}>
-              Each clip is a <strong style={{ color: 'var(--text2)' }}>functional section</strong> of your website — like a login form, pricing table, or navbar.
-              Select one below to view its code and target it with AI.
+            <div className="code-empty-sub" style={{ maxWidth: 380, textAlign: 'center', lineHeight: 1.7 }}>
+              Each clip represents a <strong style={{ color: 'var(--text2)' }}>feature or change</strong> — it holds all the files involved in that one thing.
+              <br />Select a clip from the timeline below to start.
             </div>
+          </div>
+        ) : !file ? (
+          <div className="code-empty-state">
+            <div className="code-empty-icon" style={{ fontSize: 36 }}>📄</div>
+            <div className="code-empty-title">No file selected</div>
+            <div className="code-empty-sub">Add a file to this clip using the left panel</div>
           </div>
         ) : (
           <Editor
@@ -50,24 +56,21 @@ export default function CodePanel({ clip, pendingCode, onCodeChange }) {
             value={displayCode}
             theme="vs-dark"
             onChange={(val) => {
-              if (pendingCode === null && val !== undefined) {
-                onCodeChange(val)
-              }
+              if (!isPreviewing && val !== undefined) onCodeChange(val)
             }}
             options={{
               minimap: { enabled: false },
               fontSize: 13,
-              fontFamily: "'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace",
+              fontFamily: "'JetBrains Mono', 'Fira Code', Consolas, monospace",
               fontLigatures: true,
               lineHeight: 22,
               scrollBeyondLastLine: false,
               renderLineHighlight: 'gutter',
               smoothScrolling: true,
               cursorSmoothCaretAnimation: 'on',
-              wordWrap: 'off',
               padding: { top: 14 },
-              readOnly: pendingCode !== null,
-              domReadOnly: pendingCode !== null,
+              readOnly: isPreviewing,
+              domReadOnly: isPreviewing,
             }}
           />
         )}

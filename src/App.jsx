@@ -1,98 +1,227 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import Header from './components/Header'
+import SetupScreen from './components/SetupScreen'
+import FileList from './components/FileList'
 import CodePanel from './components/CodePanel'
 import AIPanel from './components/AIPanel'
-import ClipTimeline from './components/ClipTimeline'
-import { sampleClips } from './data/sampleClips'
+import MultiTrackTimeline from './components/MultiTrackTimeline'
+
+const uid = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
 
 export default function App() {
-  const [clips, setClips] = useState(() => {
+  const [project, setProject] = useState(() => {
     try {
-      const saved = localStorage.getItem('code-cut-clips')
-      return saved ? JSON.parse(saved) : sampleClips
-    } catch {
-      return sampleClips
-    }
+      const s = localStorage.getItem('code-cut-v2')
+      return s ? JSON.parse(s) : null
+    } catch { return null }
   })
-  const [selectedClipId, setSelectedClipId] = useState(() => {
-    try {
-      const saved = localStorage.getItem('code-cut-clips')
-      const parsed = saved ? JSON.parse(saved) : sampleClips
-      return parsed[0]?.id || null
-    } catch {
-      return sampleClips[0]?.id || null
-    }
-  })
+  const [selectedClipId, setSelectedClipId] = useState(null)
+  const [selectedFileId, setSelectedFileId] = useState(null)
+  const [pendingCode, setPendingCode] = useState(null) // { fileId, code }
   const [aiPanelOpen, setAiPanelOpen] = useState(true)
-  const [pendingCode, setPendingCode] = useState(null)
-
-  const selectedClip = clips.find(c => c.id === selectedClipId) || null
 
   useEffect(() => {
-    localStorage.setItem('code-cut-clips', JSON.stringify(clips))
-  }, [clips])
+    if (project) localStorage.setItem('code-cut-v2', JSON.stringify(project))
+  }, [project])
 
-  const handleAddClip = (afterIndex, clipData) => {
-    const newClip = { id: `clip-${Date.now()}`, ...clipData }
-    const next = [...clips]
-    next.splice(afterIndex + 1, 0, newClip)
-    setClips(next)
-    setSelectedClipId(newClip.id)
+  const selectedClip = project?.clips.find(c => c.id === selectedClipId) || null
+  const selectedFile =
+    selectedClip?.files.find(f => f.id === selectedFileId) ||
+    selectedClip?.files[0] ||
+    null
+
+  // ── Project ──────────────────────────────────────────────────────
+  const createProject = useCallback((name, trackDefs) => {
+    setProject({
+      name,
+      tracks: trackDefs.map((t, i) => ({ id: uid(), name: t.name, color: t.color, order: i })),
+      sections: [],
+      clips: [],
+    })
+  }, [])
+
+  const addTrack = useCallback((name, color) => {
+    setProject(p => ({
+      ...p,
+      tracks: [...p.tracks, { id: uid(), name, color, order: p.tracks.length }],
+    }))
+  }, [])
+
+  const deleteTrack = useCallback((trackId) => {
+    setProject(p => ({
+      ...p,
+      tracks: p.tracks.filter(t => t.id !== trackId),
+      clips: p.clips.filter(c => c.trackId !== trackId),
+    }))
+  }, [])
+
+  // ── Sections ─────────────────────────────────────────────────────
+  const addSection = useCallback((name, color) => {
+    const id = uid()
+    setProject(p => ({
+      ...p,
+      sections: [...p.sections, { id, name, color: color || '#7b5ea7', order: p.sections.length }],
+    }))
+    return id
+  }, [])
+
+  // ── Clips ────────────────────────────────────────────────────────
+  const addClip = useCallback((clipData) => {
+    const id = uid()
+    const clip = {
+      id,
+      name: clipData.name,
+      description: clipData.description || '',
+      trackId: clipData.trackId,
+      sectionId: clipData.sectionId || null,
+      color: clipData.color || '#7b5ea7',
+      order: clipData.order ?? 9999,
+      files: (clipData.files || []).map(f => ({ id: uid(), ...f })),
+    }
+    setProject(p => ({ ...p, clips: [...p.clips, clip] }))
+    setSelectedClipId(id)
+    setSelectedFileId(null)
     setPendingCode(null)
-  }
+  }, [])
 
-  const handleUpdateCode = (clipId, newCode) => {
-    setClips(prev => prev.map(c => c.id === clipId ? { ...c, code: newCode } : c))
-  }
-
-  const handleAccept = (code) => {
-    if (selectedClipId) handleUpdateCode(selectedClipId, code)
-    setPendingCode(null)
-  }
-
-  const handleDeleteClip = (clipId) => {
-    const next = clips.filter(c => c.id !== clipId)
-    setClips(next)
+  const deleteClip = useCallback((clipId) => {
+    setProject(p => ({ ...p, clips: p.clips.filter(c => c.id !== clipId) }))
     if (selectedClipId === clipId) {
-      setSelectedClipId(next[0]?.id || null)
+      setSelectedClipId(null)
+      setSelectedFileId(null)
       setPendingCode(null)
     }
-  }
+  }, [selectedClipId])
 
-  const handleSelectClip = (clipId) => {
+  const reorderClips = useCallback((trackId, orderedIds) => {
+    setProject(p => ({
+      ...p,
+      clips: p.clips.map(c => {
+        if (c.trackId !== trackId) return c
+        const idx = orderedIds.indexOf(c.id)
+        return idx === -1 ? c : { ...c, order: idx }
+      }),
+    }))
+  }, [])
+
+  const selectClip = useCallback((clipId) => {
     setSelectedClipId(clipId)
+    setSelectedFileId(null)
     setPendingCode(null)
-  }
+  }, [])
+
+  // ── Files within a clip ───────────────────────────────────────────
+  const selectFile = useCallback((fileId) => {
+    setSelectedFileId(fileId)
+    setPendingCode(null)
+  }, [])
+
+  const updateFileCode = useCallback((clipId, fileId, code) => {
+    setProject(p => ({
+      ...p,
+      clips: p.clips.map(c =>
+        c.id !== clipId ? c : {
+          ...c,
+          files: c.files.map(f => f.id !== fileId ? f : { ...f, code }),
+        }
+      ),
+    }))
+  }, [])
+
+  const addFileToClip = useCallback((clipId, fileData) => {
+    const id = uid()
+    setProject(p => ({
+      ...p,
+      clips: p.clips.map(c =>
+        c.id !== clipId ? c : { ...c, files: [...c.files, { id, ...fileData }] }
+      ),
+    }))
+    setSelectedFileId(id)
+    setPendingCode(null)
+  }, [])
+
+  const removeFileFromClip = useCallback((clipId, fileId) => {
+    setProject(p => ({
+      ...p,
+      clips: p.clips.map(c =>
+        c.id !== clipId ? c : { ...c, files: c.files.filter(f => f.id !== fileId) }
+      ),
+    }))
+    if (selectedFileId === fileId) setSelectedFileId(null)
+  }, [selectedFileId])
+
+  // ── AI ───────────────────────────────────────────────────────────
+  const handleAccept = useCallback(() => {
+    if (pendingCode && selectedClipId) {
+      updateFileCode(selectedClipId, pendingCode.fileId, pendingCode.code)
+    }
+    setPendingCode(null)
+  }, [pendingCode, selectedClipId, updateFileCode])
+
+  if (!project) return <SetupScreen onCreate={createProject} />
 
   return (
     <div className="app">
       <Header
+        project={project}
         selectedClip={selectedClip}
+        selectedFile={selectedFile}
         aiPanelOpen={aiPanelOpen}
         onToggleAI={() => setAiPanelOpen(v => !v)}
+        onAddTrack={addTrack}
+        onReset={() => {
+          if (window.confirm('Reset project? All clips and tracks will be cleared.')) {
+            localStorage.removeItem('code-cut-v2')
+            setProject(null)
+            setSelectedClipId(null)
+            setSelectedFileId(null)
+            setPendingCode(null)
+          }
+        }}
       />
+
       <div className="workspace">
+        {selectedClip && (
+          <FileList
+            clip={selectedClip}
+            selectedFileId={selectedFile?.id || null}
+            onSelectFile={selectFile}
+            onAddFile={(fd) => addFileToClip(selectedClip.id, fd)}
+            onRemoveFile={(fid) => removeFileFromClip(selectedClip.id, fid)}
+          />
+        )}
         <CodePanel
           clip={selectedClip}
+          file={selectedFile}
           pendingCode={pendingCode}
-          onCodeChange={(code) => selectedClipId && handleUpdateCode(selectedClipId, code)}
+          onCodeChange={(code) =>
+            selectedClipId && selectedFile &&
+            updateFileCode(selectedClipId, selectedFile.id, code)
+          }
         />
         {aiPanelOpen && (
           <AIPanel
             clip={selectedClip}
+            file={selectedFile}
             pendingCode={pendingCode}
-            onSuggestion={setPendingCode}
+            onSuggestion={(fileId, code) => setPendingCode({ fileId, code })}
             onAccept={handleAccept}
             onReject={() => setPendingCode(null)}
           />
         )}
       </div>
-      <ClipTimeline
-        clips={clips}
+
+      <MultiTrackTimeline
+        tracks={project.tracks}
+        clips={project.clips}
+        sections={project.sections}
         selectedClipId={selectedClipId}
-        onSelectClip={handleSelectClip}
-        onAddClip={handleAddClip}
-        onDeleteClip={handleDeleteClip}
+        onSelectClip={selectClip}
+        onAddClip={addClip}
+        onDeleteClip={deleteClip}
+        onDeleteTrack={deleteTrack}
+        onReorderClips={reorderClips}
+        onAddSection={addSection}
       />
     </div>
   )
