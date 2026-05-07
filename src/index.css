@@ -140,6 +140,97 @@ html, body, #root { height: 100%; overflow: hidden; }
   gap: 10px;
 }
 
+/* ── WELCOME PANEL ─────────────────────────────────────────── */
+.welcome-panel {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  padding: 40px; background: var(--bg); overflow-y: auto;
+}
+
+.welcome-inner {
+  max-width: 620px; width: 100%;
+  display: flex; flex-direction: column; gap: 24px;
+}
+
+.welcome-title {
+  font-size: 19px; font-weight: 700; color: var(--text); letter-spacing: -0.3px;
+}
+
+.welcome-subtitle {
+  font-size: 13px; color: var(--text3); margin-top: 4px;
+}
+
+.welcome-paths {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+}
+
+.welcome-path-card {
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 10px; padding: 22px 20px;
+  cursor: pointer; text-align: left;
+  display: flex; flex-direction: column; gap: 8px;
+  transition: border-color 0.15s, background 0.15s;
+  font-family: inherit; color: var(--text);
+}
+.welcome-path-card:hover { background: var(--bg3); border-color: var(--border2); }
+.welcome-path-card.ai:hover { border-color: var(--accent); }
+
+.welcome-path-icon {
+  font-size: 22px; font-weight: 700; color: var(--text2); line-height: 1;
+}
+.welcome-path-card.ai .welcome-path-icon { color: var(--accent); }
+
+.welcome-path-name { font-size: 14px; font-weight: 600; color: var(--text); }
+
+.welcome-path-desc {
+  font-size: 12px; color: var(--text3); line-height: 1.6; flex: 1;
+}
+
+.welcome-path-cta {
+  font-size: 12px; font-weight: 600; color: var(--text2); margin-top: 4px;
+}
+
+.welcome-form {
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 10px; padding: 22px 20px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+
+.welcome-form-header { display: flex; flex-direction: column; gap: 4px; }
+.welcome-form-title { font-size: 14px; font-weight: 600; color: var(--text); }
+
+/* ── CODE MODE PICKER (in AddClipModal) ────────────────────── */
+.modal-code-section { display: flex; flex-direction: column; gap: 10px; }
+
+.modal-section-divider {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.8px; color: var(--text3);
+}
+.modal-section-divider::before,
+.modal-section-divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+
+.code-mode-picker {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+}
+
+.code-mode-btn {
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 8px; padding: 14px 16px;
+  cursor: pointer; text-align: left;
+  display: flex; flex-direction: column; gap: 5px;
+  transition: border-color 0.15s;
+  font-family: inherit; color: var(--text);
+}
+.code-mode-btn:hover { border-color: var(--border2); background: var(--bg4); }
+.code-mode-btn.ai:hover { border-color: var(--accent); }
+
+.mode-icon { font-size: 16px; color: var(--text2); }
+.code-mode-btn.ai .mode-icon { color: var(--accent); }
+.mode-name { font-size: 13px; font-weight: 600; color: var(--text); }
+.mode-desc { font-size: 11px; color: var(--text3); line-height: 1.5; }
+
 /* ── WORKSPACE ─────────────────────────────────────────────── */
 .workspace {
   flex: 1; display: flex; overflow: hidden; min-height: 0;

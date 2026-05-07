@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import Header from './components/Header'
 import SetupScreen from './components/SetupScreen'
+import WelcomePanel from './components/WelcomePanel'
 import FileList from './components/FileList'
 import CodePanel from './components/CodePanel'
 import AIPanel from './components/AIPanel'
@@ -103,6 +104,28 @@ export default function App() {
     }
   }, [selectedClipId])
 
+  const bulkAddClips = useCallback((clipDefs) => {
+    const newIds = clipDefs.map(() => uid())
+    setProject(p => {
+      const trackByName = Object.fromEntries(p.tracks.map(t => [t.name.toLowerCase(), t]))
+      const newClips = clipDefs.map((c, i) => {
+        const track = trackByName[c.trackName?.toLowerCase()] || p.tracks[0]
+        return {
+          id: newIds[i],
+          name: c.name,
+          description: c.description || '',
+          trackId: track?.id || p.tracks[0]?.id || '',
+          sectionId: null,
+          color: c.color || '#7b5ea7',
+          order: p.clips.filter(e => e.trackId === track?.id).length + i,
+          files: (c.files || []).map(f => ({ id: uid(), path: f.path || '', language: f.language || 'jsx', code: f.code || '' })),
+        }
+      })
+      return { ...p, clips: [...p.clips, ...newClips] }
+    })
+    if (newIds[0]) setSelectedClipId(newIds[0])
+  }, [])
+
   const reorderClips = useCallback((trackId, orderedIds) => {
     setProject(p => ({
       ...p,
@@ -191,33 +214,43 @@ export default function App() {
       />
 
       <div className="workspace">
-        {selectedClip && (
-          <FileList
-            clip={selectedClip}
-            selectedFileId={selectedFile?.id || null}
-            onSelectFile={selectFile}
-            onAddFile={(fd) => addFileToClip(selectedClip.id, fd)}
-            onRemoveFile={(fid) => removeFileFromClip(selectedClip.id, fid)}
+        {project.clips.length === 0 ? (
+          <WelcomePanel
+            tracks={project.tracks}
+            onAddClip={addClip}
+            onBulkAddClips={bulkAddClips}
           />
-        )}
-        <CodePanel
-          clip={selectedClip}
-          file={selectedFile}
-          pendingCode={pendingCode}
-          onCodeChange={(code) =>
-            selectedClipId && selectedFile &&
-            updateFileCode(selectedClipId, selectedFile.id, code)
-          }
-        />
-        {aiPanelOpen && (
-          <AIPanel
-            clip={selectedClip}
-            file={selectedFile}
-            pendingCode={pendingCode}
-            onSuggestion={(fileId, code) => setPendingCode({ fileId, code })}
-            onAccept={handleAccept}
-            onReject={() => setPendingCode(null)}
-          />
+        ) : (
+          <>
+            {selectedClip && (
+              <FileList
+                clip={selectedClip}
+                selectedFileId={selectedFile?.id || null}
+                onSelectFile={selectFile}
+                onAddFile={(fd) => addFileToClip(selectedClip.id, fd)}
+                onRemoveFile={(fid) => removeFileFromClip(selectedClip.id, fid)}
+              />
+            )}
+            <CodePanel
+              clip={selectedClip}
+              file={selectedFile}
+              pendingCode={pendingCode}
+              onCodeChange={(code) =>
+                selectedClipId && selectedFile &&
+                updateFileCode(selectedClipId, selectedFile.id, code)
+              }
+            />
+            {aiPanelOpen && (
+              <AIPanel
+                clip={selectedClip}
+                file={selectedFile}
+                pendingCode={pendingCode}
+                onSuggestion={(fileId, code) => setPendingCode({ fileId, code })}
+                onAccept={handleAccept}
+                onReject={() => setPendingCode(null)}
+              />
+            )}
+          </>
         )}
       </div>
 

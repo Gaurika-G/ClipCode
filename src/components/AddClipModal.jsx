@@ -11,27 +11,29 @@ function FileRow({ file, onChange, onRemove, index }) {
         <span className="modal-file-index">File {index + 1}</span>
         <button className="modal-file-remove" onClick={onRemove}>Remove</button>
       </div>
-      <input
-        className="form-input"
-        style={{ fontSize: 12, fontFamily: 'monospace' }}
-        value={file.path}
-        onChange={e => onChange('path', e.target.value)}
-        placeholder="src/components/MyComponent.jsx"
-      />
-      <select
-        className="form-input form-select"
-        style={{ fontSize: 12 }}
-        value={file.language}
-        onChange={e => onChange('language', e.target.value)}
-      >
-        {LANGUAGES.map(l => <option key={l} value={l}>{l}</option>)}
-      </select>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <input
+          className="form-input"
+          style={{ flex: 1, fontSize: 12, fontFamily: 'monospace' }}
+          value={file.path}
+          onChange={e => onChange('path', e.target.value)}
+          placeholder="src/components/MyComponent.jsx"
+        />
+        <select
+          className="form-input form-select"
+          style={{ fontSize: 12, width: 90, flexShrink: 0 }}
+          value={file.language}
+          onChange={e => onChange('language', e.target.value)}
+        >
+          {LANGUAGES.map(l => <option key={l} value={l}>{l}</option>)}
+        </select>
+      </div>
       <textarea
         className="form-input"
         style={{ fontSize: 11, fontFamily: 'monospace', minHeight: 100, resize: 'vertical', lineHeight: 1.5 }}
         value={file.code}
         onChange={e => onChange('code', e.target.value)}
-        placeholder="Paste the file's code here, or leave blank and add later…"
+        placeholder="Paste or write code here — or leave blank to add later"
         spellCheck={false}
       />
     </div>
@@ -45,17 +47,18 @@ export default function AddClipModal({ tracks, sections, defaultTrackId, onClose
   const [sectionId, setSectionId] = useState('')
   const [newSectionName, setNewSectionName] = useState('')
   const [color, setColor] = useState(COLORS[0])
+  const [creatingSection, setCreatingSection] = useState(false)
+
+  // Code section
+  const [codeMode, setCodeMode] = useState(null) // null | 'manual' | 'ai'
   const [files, setFiles] = useState([{ id: uid(), path: '', language: 'jsx', code: '' }])
   const [generating, setGenerating] = useState(false)
   const [genError, setGenError] = useState(null)
-  const [creatingSection, setCreatingSection] = useState(false)
 
   const updateFile = (id, field, value) =>
     setFiles(fs => fs.map(f => f.id === id ? { ...f, [field]: value } : f))
-
   const addFile = () =>
     setFiles(fs => [...fs, { id: uid(), path: '', language: 'jsx', code: '' }])
-
   const removeFile = (id) =>
     setFiles(fs => fs.filter(f => f.id !== id))
 
@@ -102,25 +105,27 @@ export default function AddClipModal({ tracks, sections, defaultTrackId, onClose
       trackId,
       sectionId: sectionId || null,
       color,
-      files: files.filter(f => f.path || f.code).map(({ id, ...rest }) => rest),
+      files: codeMode === null
+        ? []
+        : files.filter(f => f.path || f.code).map(({ id, ...rest }) => rest),
     })
   }
 
   return (
     <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="modal" style={{ width: 620 }}>
+      <div className="modal" style={{ width: 640 }}>
         <div className="modal-header">
           <div>
             <div className="modal-title">New Clip</div>
             <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 2 }}>
-              A clip = one feature or change, with all the files it touches
+              A clip = one feature, with all the files it touches
             </div>
           </div>
           <button className="modal-close" onClick={onClose}>×</button>
         </div>
 
         <div className="modal-body">
-          {/* Name + Track */}
+          {/* ── Clip info ── */}
           <div className="form-row">
             <div className="form-group" style={{ flex: 2 }}>
               <label className="form-label">Clip name *</label>
@@ -144,7 +149,6 @@ export default function AddClipModal({ tracks, sections, defaultTrackId, onClose
             </div>
           </div>
 
-          {/* Description */}
           <div className="form-group">
             <label className="form-label">What does this clip do?</label>
             <textarea
@@ -152,99 +156,168 @@ export default function AddClipModal({ tracks, sections, defaultTrackId, onClose
               style={{ minHeight: 60, resize: 'vertical', fontFamily: 'inherit', fontSize: 13, lineHeight: 1.5 }}
               value={description}
               onChange={e => setDescription(e.target.value)}
-              placeholder={`Plain-English description — also used as the AI prompt when generating code.\n\ne.g. "Login form with email/password validation and JWT token handling"`}
+              placeholder={'e.g. "Login form with email/password validation and JWT token handling"'}
             />
           </div>
 
-          {/* Section */}
-          <div className="form-group">
-            <label className="form-label">Section (optional)</label>
-            {creatingSection ? (
-              <div style={{ display: 'flex', gap: 6 }}>
-                <input
-                  className="form-input"
-                  style={{ flex: 1 }}
-                  value={newSectionName}
-                  onChange={e => setNewSectionName(e.target.value)}
-                  placeholder="Section name (e.g. Authentication, Payments)"
-                  autoFocus
-                  onKeyDown={e => e.key === 'Enter' && handleCreateSection()}
-                />
-                <button className="btn btn-primary" style={{ fontSize: 12, padding: '6px 12px' }} onClick={handleCreateSection}>Create</button>
-                <button className="btn btn-ghost" style={{ fontSize: 12, padding: '6px 10px' }} onClick={() => setCreatingSection(false)}>✕</button>
+          <div className="form-row" style={{ gap: 16 }}>
+            {/* Section */}
+            <div className="form-group" style={{ flex: 1 }}>
+              <label className="form-label">Section <span style={{ color: 'var(--text3)', fontWeight: 400 }}>(optional)</span></label>
+              {creatingSection ? (
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <input
+                    className="form-input"
+                    style={{ flex: 1, fontSize: 12 }}
+                    value={newSectionName}
+                    onChange={e => setNewSectionName(e.target.value)}
+                    placeholder="Section name"
+                    autoFocus
+                    onKeyDown={e => e.key === 'Enter' && handleCreateSection()}
+                  />
+                  <button className="btn btn-primary" style={{ fontSize: 12, padding: '6px 10px' }} onClick={handleCreateSection}>OK</button>
+                  <button className="btn btn-ghost" style={{ fontSize: 12, padding: '6px 8px' }} onClick={() => setCreatingSection(false)}>✕</button>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <select
+                    className="form-input form-select"
+                    style={{ flex: 1, fontSize: 12 }}
+                    value={sectionId}
+                    onChange={e => setSectionId(e.target.value)}
+                  >
+                    <option value="">— None —</option>
+                    {sections.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                  <button className="btn btn-ghost" style={{ fontSize: 12, padding: '6px 8px', whiteSpace: 'nowrap' }} onClick={() => setCreatingSection(true)}>
+                    + New
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Color */}
+            <div className="form-group" style={{ flexShrink: 0 }}>
+              <label className="form-label">Color</label>
+              <div className="color-row" style={{ marginTop: 2 }}>
+                {COLORS.map(c => (
+                  <div
+                    key={c}
+                    className={`color-swatch ${color === c ? 'active' : ''}`}
+                    style={{ background: c }}
+                    onClick={() => setColor(c)}
+                  />
+                ))}
               </div>
-            ) : (
-              <div style={{ display: 'flex', gap: 6 }}>
-                <select
-                  className="form-input form-select"
-                  style={{ flex: 1 }}
-                  value={sectionId}
-                  onChange={e => setSectionId(e.target.value)}
+            </div>
+          </div>
+
+          {/* ── Code section ── */}
+          <div className="modal-code-section">
+            <div className="modal-section-divider">
+              <span>Code</span>
+            </div>
+
+            {codeMode === null && (
+              <div>
+                <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 10 }}>
+                  How do you want to add code to this clip?
+                </div>
+                <div className="code-mode-picker">
+                  <button className="code-mode-btn" onClick={() => setCodeMode('manual')}>
+                    <div className="mode-icon">✏</div>
+                    <div className="mode-name">Write / paste myself</div>
+                    <div className="mode-desc">Add files and write or paste existing code directly</div>
+                  </button>
+                  <button className="code-mode-btn ai" onClick={() => { setCodeMode('ai'); setGenError(null) }}>
+                    <div className="mode-icon">✦</div>
+                    <div className="mode-name">Generate with AI</div>
+                    <div className="mode-desc">AI writes all the files based on your description above</div>
+                  </button>
+                </div>
+                <button
+                  style={{ marginTop: 10, fontSize: 11, color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, textDecoration: 'underline' }}
+                  onClick={handleAdd}
+                  disabled={!name.trim() || !trackId}
                 >
-                  <option value="">— No section —</option>
-                  {sections.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
-                <button className="btn btn-ghost" style={{ fontSize: 12, padding: '6px 10px', whiteSpace: 'nowrap' }} onClick={() => setCreatingSection(true)}>
-                  + New section
+                  Skip — create clip without code for now
                 </button>
               </div>
             )}
-          </div>
 
-          {/* Color */}
-          <div className="form-group">
-            <label className="form-label">Color</label>
-            <div className="color-row">
-              {COLORS.map(c => (
-                <div
-                  key={c}
-                  className={`color-swatch ${color === c ? 'active' : ''}`}
-                  style={{ background: c }}
-                  onClick={() => setColor(c)}
-                />
-              ))}
-            </div>
-          </div>
+            {codeMode === 'manual' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: 12, color: 'var(--text3)' }}>All files this feature touches</span>
+                  <button
+                    style={{ fontSize: 11, color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
+                    onClick={() => setCodeMode(null)}
+                  >
+                    ← Change approach
+                  </button>
+                </div>
+                {files.map((f, i) => (
+                  <FileRow
+                    key={f.id}
+                    file={f}
+                    index={i}
+                    onChange={(field, val) => updateFile(f.id, field, val)}
+                    onRemove={() => removeFile(f.id)}
+                  />
+                ))}
+                <button className="btn btn-ghost" style={{ fontSize: 12 }} onClick={addFile}>
+                  + Add another file
+                </button>
+              </div>
+            )}
 
-          {/* AI generate */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <button
-              className="apply-btn"
-              onClick={handleGenerate}
-              disabled={generating || !description.trim()}
-              style={{ fontSize: 12 }}
-            >
-              {generating
-                ? <><span className="spinner">⟳</span> Generating…</>
-                : <>✦ Generate all files with AI</>}
-            </button>
-            {genError && <div className="ai-error">{genError}</div>}
-          </div>
+            {codeMode === 'ai' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: 12, color: 'var(--text3)' }}>
+                    {description.trim()
+                      ? 'Using your description above as the AI prompt'
+                      : <span style={{ color: 'var(--danger)' }}>Fill in the description above first</span>}
+                  </span>
+                  <button
+                    style={{ fontSize: 11, color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
+                    onClick={() => setCodeMode(null)}
+                  >
+                    ← Change approach
+                  </button>
+                </div>
 
-          {/* Files */}
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <label className="form-label" style={{ margin: 0 }}>Files</label>
-              <span style={{ fontSize: 11, color: 'var(--text3)' }}>All files this feature touches</span>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {files.map((f, i) => (
-                <FileRow
-                  key={f.id}
-                  file={f}
-                  index={i}
-                  onChange={(field, val) => updateFile(f.id, field, val)}
-                  onRemove={() => removeFile(f.id)}
-                />
-              ))}
-            </div>
-            <button
-              className="btn btn-ghost"
-              style={{ marginTop: 8, fontSize: 12, width: '100%' }}
-              onClick={addFile}
-            >
-              + Add another file
-            </button>
+                <button
+                  className="apply-btn"
+                  onClick={handleGenerate}
+                  disabled={generating || !description.trim()}
+                  style={{ fontSize: 12 }}
+                >
+                  {generating
+                    ? <><span className="spinner">⟳</span> Generating…</>
+                    : <>✦ Generate all files</>}
+                </button>
+
+                {genError && <div className="ai-error">{genError}</div>}
+
+                {files.some(f => f.path || f.code) && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div style={{ fontSize: 11, color: 'var(--text3)' }}>
+                      Generated — review and edit before saving:
+                    </div>
+                    {files.map((f, i) => (
+                      <FileRow
+                        key={f.id}
+                        file={f}
+                        index={i}
+                        onChange={(field, val) => updateFile(f.id, field, val)}
+                        onRemove={() => removeFile(f.id)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
