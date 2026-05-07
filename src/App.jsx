@@ -31,13 +31,23 @@ export default function App() {
     null
 
   // ── Project ──────────────────────────────────────────────────────
-  const createProject = useCallback((name, trackDefs) => {
-    setProject({
-      name,
-      tracks: trackDefs.map((t, i) => ({ id: uid(), name: t.name, color: t.color, order: i })),
-      sections: [],
-      clips: [],
+  const createProject = useCallback((name, trackDefs, clipDefs = []) => {
+    const tracks = trackDefs.map((t, i) => ({ id: uid(), name: t.name, color: t.color, order: i }))
+    const trackByName = Object.fromEntries(tracks.map(t => [t.name.toLowerCase(), t]))
+    const clips = clipDefs.map((c, i) => {
+      const track = trackByName[c.trackName?.toLowerCase()] || tracks[0]
+      return {
+        id: uid(),
+        name: c.name,
+        description: c.description || '',
+        trackId: track?.id || tracks[0]?.id || '',
+        sectionId: null,
+        color: c.color || '#7b5ea7',
+        order: i,
+        files: (c.files || []).map(f => ({ id: uid(), path: f.path || '', language: f.language || 'jsx', code: f.code || '' })),
+      }
     })
+    setProject({ name, tracks, sections: [], clips })
   }, [])
 
   const addTrack = useCallback((name, color) => {

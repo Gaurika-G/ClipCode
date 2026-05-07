@@ -71,22 +71,21 @@ export default function AddClipModal({ tracks, sections, defaultTrackId, onClose
     if (!description.trim()) return
     setGenerating(true)
     setGenError(null)
-    const mainFile = files[0]
     try {
-      const res = await fetch('/api/generate', {
+      const res = await fetch('/api/generate-files', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: name.trim() || 'Component',
           description: description.trim(),
-          language: mainFile.language,
+          language: files[0]?.language || 'jsx',
         }),
       })
       const data = await res.json()
       if (data.error) {
         setGenError(data.error)
       } else {
-        setFiles(fs => fs.map((f, i) => i === 0 ? { ...f, code: data.code } : f))
+        setFiles(data.files.map(f => ({ id: uid(), path: f.path || '', language: f.language || 'jsx', code: f.code || '' })))
       }
     } catch {
       setGenError('Could not reach the server. Make sure npm run dev is running.')
@@ -217,7 +216,7 @@ export default function AddClipModal({ tracks, sections, defaultTrackId, onClose
             >
               {generating
                 ? <><span className="spinner">⟳</span> Generating…</>
-                : <>✦ Generate code for first file with AI</>}
+                : <>✦ Generate all files with AI</>}
             </button>
             {genError && <div className="ai-error">{genError}</div>}
           </div>

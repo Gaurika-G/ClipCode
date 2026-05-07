@@ -132,6 +132,14 @@ html, body, #root { height: 100%; overflow: hidden; }
 
 .setup-add-row { display: flex; gap: 8px; }
 
+.setup-ai-section {
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 14px 16px;
+  gap: 10px;
+}
+
 /* ── WORKSPACE ─────────────────────────────────────────────── */
 .workspace {
   flex: 1; display: flex; overflow: hidden; min-height: 0;
