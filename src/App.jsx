@@ -173,6 +173,21 @@ export default function App() {
     setPendingCode(null)
   }, [])
 
+  const createFilesForClip = useCallback((clipId, filesData) => {
+    const ids = filesData.map(() => uid())
+    setProject(p => ({
+      ...p,
+      clips: p.clips.map(c =>
+        c.id !== clipId ? c : {
+          ...c,
+          files: [...c.files, ...filesData.map((f, i) => ({ id: ids[i], path: f.path || '', language: f.language || 'jsx', code: f.code || '' }))],
+        }
+      ),
+    }))
+    if (ids[0]) setSelectedFileId(ids[0])
+    setPendingCode(null)
+  }, [])
+
   const removeFileFromClip = useCallback((clipId, fileId) => {
     setProject(p => ({
       ...p,
@@ -248,6 +263,7 @@ export default function App() {
                 onSuggestion={(fileId, code) => setPendingCode({ fileId, code })}
                 onAccept={handleAccept}
                 onReject={() => setPendingCode(null)}
+                onCreateFiles={(files) => selectedClipId && createFilesForClip(selectedClipId, files)}
               />
             )}
           </>
