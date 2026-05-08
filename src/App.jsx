@@ -222,15 +222,15 @@ export default function App() {
           />
         ) : (
           <>
-            {selectedClip && (
-              <FileList
-                clip={selectedClip}
-                selectedFileId={selectedFile?.id || null}
-                onSelectFile={selectFile}
-                onAddFile={(fd) => addFileToClip(selectedClip.id, fd)}
-                onRemoveFile={(fid) => removeFileFromClip(selectedClip.id, fid)}
-              />
-            )}
+            <FileList
+              clips={project.clips}
+              selectedClipId={selectedClipId}
+              selectedFileId={selectedFile?.id || null}
+              onSelectClip={selectClip}
+              onSelectFile={selectFile}
+              onAddFile={addFileToClip}
+              onRemoveFile={removeFileFromClip}
+            />
             <CodePanel
               clip={selectedClip}
               file={selectedFile}

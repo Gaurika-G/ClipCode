@@ -274,11 +274,7 @@ export default function AddClipModal({ tracks, sections, defaultTrackId, onClose
             {codeMode === 'ai' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 12, color: 'var(--text3)' }}>
-                    {description.trim()
-                      ? 'Using your description above as the AI prompt'
-                      : <span style={{ color: 'var(--danger)' }}>Fill in the description above first</span>}
-                  </span>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text2)' }}>✦ AI code generation</span>
                   <button
                     style={{ fontSize: 11, color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
                     onClick={() => setCodeMode(null)}
@@ -286,6 +282,27 @@ export default function AddClipModal({ tracks, sections, defaultTrackId, onClose
                     ← Change approach
                   </button>
                 </div>
+
+                {/* Prompt preview */}
+                <div className="ai-prompt-preview">
+                  <div className="ai-prompt-preview-label">Prompt being sent to Gemini:</div>
+                  <pre className="ai-prompt-preview-text">{
+`Feature: "${name.trim() || '(name your clip above)'}"
+
+${description.trim() || '(add a description above)'}
+
+Generate all files this feature needs: components,
+hooks, utilities, types, styles. Use realistic
+file paths (e.g. src/components/Login.jsx).
+Write complete, working code — no placeholders.`
+                  }</pre>
+                </div>
+
+                {!description.trim() && (
+                  <div style={{ fontSize: 11, color: 'var(--danger)' }}>
+                    Fill in the description above to enable generation
+                  </div>
+                )}
 
                 <button
                   className="apply-btn"

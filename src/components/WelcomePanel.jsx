@@ -1,16 +1,12 @@
 import { useState } from 'react'
 
-const COLORS = ['#7b5ea7', '#4f86c6', '#3faa6e', '#d97c3a', '#c44f6b', '#4fb5c6', '#c6a53e']
-
 const EXAMPLES = [
-  { label: 'React SaaS', text: 'React + Node.js SaaS dashboard with user auth (JWT), billing page (Stripe), analytics charts, and a team settings panel.' },
-  { label: 'REST API', text: 'Express REST API — users, projects, tasks. PostgreSQL with Prisma ORM. JWT middleware. Input validation with Zod.' },
-  { label: 'Next.js store', text: 'Next.js e-commerce: product catalog, shopping cart (Zustand), checkout form, order confirmation page.' },
+  { label: 'React SaaS', text: 'React + Node.js SaaS dashboard with user auth (JWT), billing page (Stripe), analytics charts, and team settings.' },
+  { label: 'REST API', text: 'Express REST API — users, projects, tasks. PostgreSQL + Prisma ORM. JWT middleware. Zod validation.' },
+  { label: 'Next.js store', text: 'Next.js e-commerce: product catalog, shopping cart (Zustand), checkout form, order confirmation.' },
 ]
 
 export default function WelcomePanel({ tracks, onAddClip, onBulkAddClips }) {
-  const [path, setPath] = useState(null) // null | 'manual' | 'ai'
-
   // Manual path
   const [clipName, setClipName] = useState('')
   const [trackId, setTrackId] = useState(tracks[0]?.id || '')
@@ -28,7 +24,7 @@ export default function WelcomePanel({ tracks, onAddClip, onBulkAddClips }) {
       description: '',
       trackId,
       sectionId: null,
-      color: COLORS[0],
+      color: '#7b5ea7',
       order: 0,
       files: [],
     })
@@ -60,63 +56,55 @@ export default function WelcomePanel({ tracks, onAddClip, onBulkAddClips }) {
   return (
     <div className="welcome-panel">
       <div className="welcome-inner">
-        <div>
-          <div className="welcome-title">Project created. How do you want to start?</div>
-          <div className="welcome-subtitle">You can always switch approaches or mix both.</div>
+
+        {/* Tracks status */}
+        <div className="welcome-tracks-bar">
+          <span className="welcome-tracks-label">
+            {tracks.length} track{tracks.length !== 1 ? 's' : ''} ready:
+          </span>
+          {tracks.map(t => (
+            <span key={t.id} className="welcome-track-chip">
+              <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: t.color, marginRight: 5, flexShrink: 0 }} />
+              {t.name}
+            </span>
+          ))}
         </div>
 
-        {path === null && (
-          <div className="welcome-paths">
-            <button className="welcome-path-card" onClick={() => setPath('manual')}>
-              <div className="welcome-path-icon">＋</div>
-              <div className="welcome-path-name">Add clips yourself</div>
-              <div className="welcome-path-desc">
-                Define each feature as a clip. Add your own code — paste existing files, write from scratch, or ask AI per clip.
-              </div>
-              <div className="welcome-path-cta">Get started →</div>
-            </button>
-
-            <button className="welcome-path-card ai" onClick={() => setPath('ai')}>
-              <div className="welcome-path-icon">✦</div>
-              <div className="welcome-path-name">Generate project with AI</div>
-              <div className="welcome-path-desc">
-                Describe your project in plain English. AI breaks it into clips and writes starter code for each one.
-              </div>
-              <div className="welcome-path-cta" style={{ color: 'var(--accent)' }}>Generate clips →</div>
-            </button>
+        <div className="welcome-heading">
+          <div className="welcome-title">Now add clips to your tracks</div>
+          <div className="welcome-subtitle">
+            Each clip = one feature or module (e.g. "User Auth", "Dashboard", "Checkout").
+            Add as many as your project needs.
           </div>
-        )}
+        </div>
 
-        {path === 'manual' && (
-          <div className="welcome-form">
-            <div className="welcome-form-header">
-              <div className="welcome-form-title">Name your first clip</div>
-              <div style={{ fontSize: 12, color: 'var(--text3)' }}>
-                A clip = one feature (Auth, Dashboard, Checkout…). You'll add code files to it next.
+        {/* Two-column: both paths immediately visible */}
+        <div className="welcome-split">
+
+          {/* Left: Manual */}
+          <div className="welcome-col">
+            <div className="welcome-col-header">
+              <span className="welcome-col-icon">＋</span>
+              <div>
+                <div className="welcome-col-title">Add a clip</div>
+                <div className="welcome-col-sub">Name it, pick a track, code it yourself or via AI later</div>
               </div>
             </div>
-
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <input
                 className="form-input"
-                style={{ flex: 2 }}
                 value={clipName}
                 onChange={e => setClipName(e.target.value)}
-                placeholder="e.g. User Auth, Product Catalog, Checkout…"
-                autoFocus
+                placeholder="Clip name (e.g. User Auth, Dashboard…)"
                 onKeyDown={e => e.key === 'Enter' && handleQuickAdd()}
               />
               <select
                 className="form-input form-select"
-                style={{ flex: 1 }}
                 value={trackId}
                 onChange={e => setTrackId(e.target.value)}
               >
                 {tracks.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <button
                 className="btn btn-primary"
                 onClick={handleQuickAdd}
@@ -124,73 +112,61 @@ export default function WelcomePanel({ tracks, onAddClip, onBulkAddClips }) {
               >
                 Create clip →
               </button>
-              <button className="btn btn-ghost" onClick={() => setPath(null)}>← Back</button>
-              <span style={{ fontSize: 11, color: 'var(--text3)' }}>
-                You'll add code files after creating it
-              </span>
+              <div style={{ fontSize: 11, color: 'var(--text3)' }}>
+                Add code files to it after — paste existing or write fresh
+              </div>
             </div>
           </div>
-        )}
 
-        {path === 'ai' && (
-          <div className="welcome-form">
-            <div className="welcome-form-header">
-              <div className="welcome-form-title">Describe your project</div>
-              <div style={{ fontSize: 12, color: 'var(--text3)' }}>
-                Plain English is fine. AI will create clips with real starter code.
+          <div className="welcome-divider">or</div>
+
+          {/* Right: AI generate */}
+          <div className="welcome-col">
+            <div className="welcome-col-header">
+              <span className="welcome-col-icon ai">✦</span>
+              <div>
+                <div className="welcome-col-title">Generate all clips with AI</div>
+                <div className="welcome-col-sub">Describe the project — AI creates all clips with real starter code</div>
               </div>
             </div>
-
-            <textarea
-              className="form-input"
-              style={{ minHeight: 90, resize: 'vertical', fontFamily: 'inherit', fontSize: 13, lineHeight: 1.6 }}
-              value={description}
-              onChange={e => { setDescription(e.target.value); setGenError(null) }}
-              placeholder={'e.g. "React dashboard with user auth (JWT), analytics charts, billing page (Stripe), and team settings panel"'}
-              disabled={generating}
-              autoFocus
-            />
-
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-              <span style={{ fontSize: 11, color: 'var(--text3)' }}>Try:</span>
-              {EXAMPLES.map(ex => (
-                <button
-                  key={ex.label}
-                  className="btn btn-ghost"
-                  style={{ fontSize: 11, padding: '3px 8px' }}
-                  onClick={() => setDescription(ex.text)}
-                  disabled={generating}
-                >
-                  {ex.label}
-                </button>
-              ))}
-            </div>
-
-            {genError && <div className="ai-error">{genError}</div>}
-
-            {generating && (
-              <div style={{ fontSize: 12, color: 'var(--accent)', display: 'flex', gap: 8, alignItems: 'center' }}>
-                <span className="spinner">⟳</span> {genProgress}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <textarea
+                className="form-input"
+                style={{ minHeight: 78, resize: 'none', fontFamily: 'inherit', fontSize: 13, lineHeight: 1.6 }}
+                value={description}
+                onChange={e => { setDescription(e.target.value); setGenError(null) }}
+                placeholder={'e.g. "React dashboard with user auth (JWT), analytics charts, billing (Stripe), team settings"'}
+                disabled={generating}
+              />
+              <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                {EXAMPLES.map(ex => (
+                  <button
+                    key={ex.label}
+                    className="btn btn-ghost"
+                    style={{ fontSize: 10, padding: '2px 7px' }}
+                    onClick={() => setDescription(ex.text)}
+                    disabled={generating}
+                  >
+                    {ex.label}
+                  </button>
+                ))}
               </div>
-            )}
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <button
                 className="btn btn-primary"
+                style={{ background: 'var(--accent)' }}
                 onClick={handleGenerate}
                 disabled={!description.trim() || generating}
               >
                 {generating
-                  ? <><span className="spinner">⟳</span> Generating…</>
+                  ? <><span className="spinner">⟳</span> {genProgress || 'Generating…'}</>
                   : <>✦ Generate clips</>}
               </button>
-              <button className="btn btn-ghost" onClick={() => { setPath(null); setGenError(null) }}>← Back</button>
-              <span style={{ fontSize: 11, color: 'var(--text3)' }}>
-                You can edit everything after
-              </span>
+              {genError && <div className="ai-error">{genError}</div>}
             </div>
           </div>
-        )}
+        </div>
+
+        <div className="welcome-hint">↓ Clips appear in the timeline below — drag to reorder, click to view code</div>
       </div>
     </div>
   )
