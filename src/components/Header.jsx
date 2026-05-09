@@ -1,17 +1,16 @@
 import { useState } from 'react'
 
-const TRACK_COLORS = ['#4f86c6', '#3faa6e', '#d97c3a', '#c44f6b', '#7b5ea7', '#4fb5c6']
+const AUTO_COLORS = ['#4f86c6', '#3faa6e', '#d97c3a', '#c44f6b', '#7b5ea7', '#4fb5c6', '#c6a53e']
 
 export default function Header({ project, selectedClip, selectedFile, aiPanelOpen, onToggleAI, onAddTrack, onReset }) {
   const [addingTrack, setAddingTrack] = useState(false)
   const [trackName, setTrackName] = useState('')
-  const [trackColor, setTrackColor] = useState(TRACK_COLORS[0])
 
   const handleAdd = () => {
     if (!trackName.trim()) return
-    onAddTrack(trackName.trim(), trackColor)
+    const nextColor = AUTO_COLORS[(project?.tracks.length || 0) % AUTO_COLORS.length]
+    onAddTrack(trackName.trim(), nextColor)
     setTrackName('')
-    setTrackColor(TRACK_COLORS[0])
     setAddingTrack(false)
   }
 
@@ -49,7 +48,7 @@ export default function Header({ project, selectedClip, selectedFile, aiPanelOpe
         <div className="header-add-track-form">
           <input
             className="form-input"
-            style={{ height: 28, padding: '0 8px', fontSize: 12, width: 140 }}
+            style={{ height: 28, padding: '0 8px', fontSize: 12, width: 160 }}
             value={trackName}
             onChange={e => setTrackName(e.target.value)}
             placeholder="Track name…"
@@ -59,18 +58,12 @@ export default function Header({ project, selectedClip, selectedFile, aiPanelOpe
               if (e.key === 'Escape') setAddingTrack(false)
             }}
           />
-          <div style={{ display: 'flex', gap: 4 }}>
-            {TRACK_COLORS.map(c => (
-              <div
-                key={c}
-                className={`color-swatch ${trackColor === c ? 'active' : ''}`}
-                style={{ background: c, width: 16, height: 16 }}
-                onClick={() => setTrackColor(c)}
-              />
-            ))}
-          </div>
-          <button className="btn btn-primary" style={{ padding: '4px 10px', fontSize: 12 }} onClick={handleAdd}>Add</button>
-          <button className="btn btn-ghost" style={{ padding: '4px 8px', fontSize: 12 }} onClick={() => setAddingTrack(false)}>✕</button>
+          <button className="btn btn-primary" style={{ padding: '4px 10px', fontSize: 12 }} onClick={handleAdd}>
+            Add
+          </button>
+          <button className="btn btn-ghost" style={{ padding: '4px 8px', fontSize: 12 }} onClick={() => setAddingTrack(false)}>
+            ✕
+          </button>
         </div>
       ) : (
         <button className="btn btn-ghost" style={{ fontSize: 12, padding: '4px 10px' }} onClick={() => setAddingTrack(true)}>
