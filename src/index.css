@@ -158,6 +158,39 @@ html, body, #root { height: 100%; overflow: hidden; }
 
 .setup-add-row { display: flex; gap: 8px; }
 
+/* Setup intro / how it works */
+.setup-intro {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.setup-intro-title { font-size: 13px; font-weight: 700; color: var(--text); }
+.setup-intro-body { font-size: 12px; color: var(--text2); line-height: 1.6; }
+.setup-intro-body strong { color: var(--accent-bright); }
+
+.setup-how-it-works { display: flex; flex-direction: column; gap: 5px; margin-top: 4px; }
+.setup-step { display: flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--text3); }
+.setup-step strong { color: var(--text2); }
+
+.setup-step-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--accent); color: #fff;
+  font-size: 10px; font-weight: 700; flex-shrink: 0;
+}
+
+.setup-step-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--accent); color: #fff;
+  font-size: 10px; font-weight: 700; margin-right: 6px; flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.setup-divider {
+  height: 1px; background: var(--border); margin: 0 -4px;
+}
+
 /* ── WELCOME PANEL ─────────────────────────────────────────── */
 .welcome-panel {
   flex: 1; display: flex; align-items: center; justify-content: center;
@@ -165,8 +198,27 @@ html, body, #root { height: 100%; overflow: hidden; }
 }
 
 .welcome-inner {
-  max-width: 680px; width: 100%;
-  display: flex; flex-direction: column; gap: 20px;
+  max-width: 580px; width: 100%;
+  display: flex; flex-direction: column; gap: 18px;
+}
+
+.welcome-step-badge {
+  display: flex; align-items: center; gap: 10px;
+}
+
+.welcome-clip-explainer {
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 8px; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 7px;
+}
+.welcome-clip-title { font-size: 12px; font-weight: 700; color: var(--text2); }
+.welcome-clip-body { font-size: 12px; color: var(--text3); line-height: 1.6; }
+.welcome-clip-body strong { color: var(--text2); }
+.welcome-clip-examples { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.welcome-clip-chip {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 4px; padding: 2px 8px;
+  font-size: 11px; color: var(--text3);
 }
 
 .welcome-tracks-bar {
@@ -179,33 +231,28 @@ html, body, #root { height: 100%; overflow: hidden; }
   border-radius: 20px; padding: 3px 10px; font-size: 11px; color: var(--text2);
 }
 
-.welcome-heading { display: flex; flex-direction: column; gap: 5px; }
-.welcome-title { font-size: 18px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; }
-.welcome-subtitle { font-size: 13px; color: var(--text3); line-height: 1.5; }
-
-.welcome-split {
-  display: grid; grid-template-columns: 1fr auto 1fr; gap: 0;
-  background: var(--bg2); border: 1px solid var(--border2); border-radius: 12px; overflow: hidden;
+.welcome-add-clip-form {
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 10px; padding: 20px;
+  display: flex; flex-direction: column; gap: 10px;
 }
 
-.welcome-col {
-  padding: 22px 20px; display: flex; flex-direction: column; gap: 14px;
+.welcome-add-clip-title {
+  font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 2px;
 }
 
-.welcome-col-header { display: flex; gap: 10px; align-items: flex-start; }
-.welcome-col-icon {
-  font-size: 18px; font-weight: 700; color: var(--text2);
-  flex-shrink: 0; margin-top: 1px; line-height: 1;
+.welcome-ai-toggle {
+  background: none; border: none; cursor: pointer;
+  font-size: 12px; color: var(--accent-bright); font-family: inherit;
+  text-align: left; padding: 6px 0 0; text-decoration: underline;
+  text-decoration-style: dotted;
 }
-.welcome-col-icon.ai { color: var(--accent); }
-.welcome-col-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
-.welcome-col-sub { font-size: 11px; color: var(--text3); line-height: 1.5; }
+.welcome-ai-toggle:hover { color: var(--accent); }
 
-.welcome-divider {
-  display: flex; align-items: center; justify-content: center;
-  width: 36px; font-size: 11px; color: var(--text3);
-  border-left: 1px solid var(--border); border-right: 1px solid var(--border);
-  background: var(--bg3); user-select: none;
+.welcome-ai-form {
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 10px; padding: 20px;
+  display: flex; flex-direction: column; gap: 10px;
 }
 
 .welcome-hint {
