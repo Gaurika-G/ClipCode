@@ -6,10 +6,23 @@ ClipCode reimagines how you build software with AI. Instead of dumping one giant
 
 ---
 
-## Demo
+## Screenshots
 
-<!-- Replace this with your actual demo GIF/video -->
-> *Demo video coming soon — see [Usage](#usage) for a walkthrough*
+**1. Create your project — name it and add tracks**
+
+![Setup screen](docs/screenshot-setup.png)
+
+**2. Add tracks for each area of your project**
+
+![Setup filled](docs/screenshot-setup-filled.png)
+
+**3. Your clips appear on the multi-track timeline**
+
+![Workspace with clips](docs/screenshot-workspace.png)
+
+**4. Select a clip — the AI panel targets only that clip's files**
+
+![Clip selected with AI panel](docs/screenshot-clip-selected.png)
 
 ---
 
